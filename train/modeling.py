@@ -10,7 +10,7 @@ from torch import Tensor, nn
 from transformers import AutoModel
 from transformers.file_utils import ModelOutput
 
-from .losses import CustomMatryoshkaLoss
+from .losses import CustomMatryoshkaLoss, FocalLoss
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +45,8 @@ class BiEncoderModel(nn.Module):
                  n_dims_per_step: int = -1,
                  query_instruction_for_retrieval: Optional[str] = None,
                  passage_instruction_for_retrieval: Optional[str] = None,
+                 use_focal: bool = False,
+                 gamma: float = 0.5,
                  ):
         super().__init__()
         try:
@@ -67,7 +69,7 @@ class BiEncoderModel(nn.Module):
             self.model = get_peft_model(self.model, peft_config)
             self.model.print_trainable_parameters()
 
-        self.cross_entropy = nn.CrossEntropyLoss(reduction='mean')
+        self.cross_entropy = FocalLoss(gamma) if use_focal else nn.CrossEntropyLoss(reduction='mean')
 
         self.query_instruction_for_retrieval = query_instruction_for_retrieval
         self.passage_instruction_for_retrieval = passage_instruction_for_retrieval

@@ -9,6 +9,19 @@ from torch import Tensor, nn
 logger = logging.getLogger(__name__)
 
 
+class FocalLoss(nn.Module):
+    """Cross-entropy with detached focal-style weights."""
+
+    def __init__(self, gamma: float):
+        super().__init__()
+        self.gamma = gamma
+
+    def forward(self, scores: Tensor, target: Tensor) -> Tensor:
+        losses = F.cross_entropy(scores, target, reduction="none")
+        weights = (1 - (-losses.detach()).exp()).pow(self.gamma)
+        return (weights * losses).mean()
+
+
 class CustomMatryoshkaLoss(nn.Module):
     def __init__(
         self,

@@ -50,5 +50,6 @@ torchrun --nproc_per_node ${GPUS_PER_NODE} --nnodes $WORLD_SIZE --node_rank $RAN
     --passage_instruction_for_retrieval "${passage_instruction_for_retrieval}" \
     --matryoshka_dims 896 512 256 128 64 \
     --matryoshka_weights 1 0.3 0.2 0.1 0.1 \
-    --use_matryoshka
+    --use_matryoshka \
+    "$@"
 

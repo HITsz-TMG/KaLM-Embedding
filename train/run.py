@@ -86,6 +86,8 @@ def main():
                            n_dims_per_step=training_args.n_dims_per_step,
                            query_instruction_for_retrieval=data_args.query_instruction_for_retrieval,
                            passage_instruction_for_retrieval=data_args.passage_instruction_for_retrieval,
+                           use_focal=training_args.use_focal,
+                           gamma=training_args.gamma,
                            )
 
     if training_args.fix_position_embedding:

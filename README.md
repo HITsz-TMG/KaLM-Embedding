@@ -7,7 +7,7 @@
 
 <h4 align="center">
 
-  [Overview](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#sparkles-overview) | [Features](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#zap-features) | [Usage](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#computer-usage) | [Acknowledgements](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#loudspeaker-acknowledgements) | [Citation](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#link-citation) | [License](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#scroll-license)
+  [Overview](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#sparkles-overview) | [Features](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#zap-features) | [Usage](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#computer-usage) | [Results](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#mag-results) | [Acknowledgements](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#loudspeaker-acknowledgements) | [Citation](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#link-citation) | [Contact](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#email-contact) | [License](https://github.com/HITsz-TMG/KaLM-Embedding/tree/main?tab=readme-ov-file#scroll-license)
 
 </h4>
 
@@ -138,6 +138,10 @@ If you find this model useful, please consider giving a star and citation.
 }
 ```
 
+
+## :email: Contact
+
+If you encounter any issue, feel free to contact us via email at [zhaoxinping.cn@gmail.com](mailto:zhaoxinping.cn@gmail.com) or [yanshek.woo@gmail.com](mailto:yanshek.woo@gmail.com).
 
 ## :scroll: License
 

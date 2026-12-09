@@ -99,4 +99,5 @@ class RetrieverTrainingArguments(TrainingArguments):
     matryoshka_dims: Optional[List[int]] = field(default=None)
     matryoshka_weights: Optional[List[float]] = field(default=None)
     n_dims_per_step: Optional[int] = field(default=-1)
-    
+    use_focal: bool = field(default=False, metadata={"help": "Enable focal-style loss reweighting."})
+    gamma: float = field(default=0.5, metadata={"help": "Focal reweighting exponent."})
