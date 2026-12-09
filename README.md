@@ -38,6 +38,8 @@ Training and evaluation code for the KaLM-Embedding family of multilingual text 
 | Fine-tuning | [KaLM-embedding-finetuning-data](https://huggingface.co/datasets/KaLM-Embedding/KaLM-embedding-finetuning-data) |
 | French fine-tuning | [KaLM-embedding-finetuning-data-french](https://huggingface.co/datasets/KaLM-Embedding/KaLM-embedding-finetuning-data-french) |
 | Spanish fine-tuning | [KaLM-embedding-finetuning-data-spanish](https://huggingface.co/datasets/KaLM-Embedding/KaLM-embedding-finetuning-data-spanish) |
+| JevEmbed data | [JevEmbed-Data](https://huggingface.co/datasets/HIT-TMG/JevEmbed-Data) |
+| JevEmbed data (V2) | [JevEmbed-Data-V2](https://huggingface.co/datasets/HIT-TMG/JevEmbed-Data-V2) |
 | Evaluation benchmark | [LMEB: Long-horizon Memory Embedding Benchmark](https://huggingface.co/datasets/KaLM-Embedding/LMEB) |
 
 ### Technical reports
