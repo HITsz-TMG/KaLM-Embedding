@@ -1,8 +1,8 @@
 <h1 align="center">KaLM-Embedding</h1>
 
-<div style="text-align: center;" align="center">
-  <img src="./imgs/kalm_logo.jpg" alt="kalm_logo" width="30%" style="display: block; margin: 10 auto;" align="center">
-</div>
+<p align="center">
+  <img src="./imgs/kalm_logo.jpg" alt="KaLM-Embedding logo" width="360">
+</p>
 
 
 <h4 align="center">
@@ -15,26 +15,54 @@
 
 ## :sparkles: Overview
 
-Code for training and evaluation of our [KaLM-Embedding](https://huggingface.co/collections/HIT-TMG/kalm-embedding-67316afa4c56f4fc1f58764b) models.
+Training and evaluation code for the KaLM-Embedding family of multilingual text embedding models.
 
-Pretraining data: [HIT-TMG/KaLM-embedding-pretrain-data
-](https://huggingface.co/datasets/HIT-TMG/KaLM-embedding-pretrain-data)
+[Project homepage](https://kalm-embedding.github.io/) · [Hugging Face collection](https://huggingface.co/collections/KaLM-Embedding/lychee-kalm-embedding)
 
-Technical Reports: [KaLM-Embedding-V2: Superior Training Techniques and Data Inspire A Versatile Embedding Model
-](https://arxiv.org/abs/2506.20923) and [KaLM-Embedding: Superior Training Data Brings A Stronger Embedding Model](https://arxiv.org/abs/2501.01028).
+### Models
 
-KaLM-Embedding-V1.5: [HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v1.5](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v1.5)
+| Release | Hugging Face checkpoints |
+| --- | --- |
+| KaLM-Embedding-Gemma3-12B-2511 | [Gemma3-12B (Tencent)](https://huggingface.co/tencent/KaLM-Embedding-Gemma3-12B-2511) |
+| KaLM-Embedding-V2.5 | [Mini Instruct](https://huggingface.co/KaLM-Embedding/KaLM-embedding-multilingual-mini-instruct-v2.5) |
+| KaLM-Embedding-V2 | [Mini Instruct](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v2) |
+| KaLM-Embedding-V1.5 | [Mini Instruct](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v1.5) · [GGUF](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v1.5-GGUF) |
+| KaLM-Embedding-V1 | [Mini](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-v1) · [Mini Instruct](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v1) · [Instruct GGUF](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v1-GGUF) |
+| Unsupervised checkpoint | [Mini Unsupervised](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-unsupervised) |
 
-KaLM-Embedding-V2: [HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v2](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v2)
+### Datasets
+
+| Use | Hugging Face dataset |
+| --- | --- |
+| Pretraining | [KaLM-embedding-pretrain-data](https://huggingface.co/datasets/HIT-TMG/KaLM-embedding-pretrain-data) |
+| Fine-tuning | [KaLM-embedding-finetuning-data](https://huggingface.co/datasets/KaLM-Embedding/KaLM-embedding-finetuning-data) |
+| French fine-tuning | [KaLM-embedding-finetuning-data-french](https://huggingface.co/datasets/KaLM-Embedding/KaLM-embedding-finetuning-data-french) |
+| Spanish fine-tuning | [KaLM-embedding-finetuning-data-spanish](https://huggingface.co/datasets/KaLM-Embedding/KaLM-embedding-finetuning-data-spanish) |
+| Evaluation benchmark | [LMEB: Long-horizon Memory Embedding Benchmark](https://huggingface.co/datasets/KaLM-Embedding/LMEB) |
+
+### Technical reports
+
+- [KaLM-Embedding-V2: Superior Training Techniques and Data Inspire A Versatile Embedding Model](https://proceedings.iclr.cc/paper_files/paper/2026/hash/6082359ffba504842a41da0d6a3cffe2-Abstract-Conference.html) (ICLR 2026) · [arXiv](https://arxiv.org/abs/2506.20923)
+- [KaLM-Embedding: Superior Training Data Brings A Stronger Embedding Model](https://arxiv.org/abs/2501.01028)
 
 ## :zap: Features
 
-- Training
-  - Ranking Consistency Filtering
-  - Semi-homogeneous Task Batching
-  - Matryoshka Representation Learning
-- Evaluation
-  - Multi-GPU Asynchronous Computation
+### KaLM-Embedding V1
+
+- **Two-stage training** adapts Qwen2-0.5B to multilingual text embedding through weakly supervised pretraining followed by supervised fine-tuning.
+- **Persona-based synthetic data** uses diverse personas to generate training examples beyond the collected datasets.
+- **Ranking consistency filtering** removes query–positive pairs whose labeled positive falls outside the top *k* during hard-negative mining.
+- **Semi-homogeneous batching** mixes same-task and randomly sampled examples. The paper studies this trade-off, but the final V1 model does not use it. [V1 paper](https://arxiv.org/abs/2501.01028)
+
+### KaLM-Embedding V2 and V2.5
+
+- **Broader supervision** combines task-specific instructions with example-based labeling for classification and clustering.
+- **Focal-style reweighting** gives difficult examples more weight during training.
+- **Online hard-negative mixing** creates additional hard negatives by mixing existing ones in embedding space.
+- **Bidirectional attention and mean pooling** use context from both directions and combine token representations into one text embedding.
+- **Contrastive distillation** matches the student’s similarity distribution to soft scores from strong teacher models using KL divergence. [V2 paper](https://arxiv.org/abs/2506.20923)
+
+Both papers use **Matryoshka representation learning** to support shorter vector prefixes from the same model, trading off vector size and embedding quality. This repository also includes asynchronous multi-GPU MTEB evaluation.
 
 
 ## :computer: Usage
@@ -67,16 +95,19 @@ bash ./scripts/eval_mteb.sh
 ```
 
 ## :mag: Results
-Below, we present a portion of the results from the MTEB study. For a more comprehensive analysis, please refer to our technical report.
+The screenshots below show Tables 2–4 and 12 of the [KaLM-Embedding-V2 paper (ICLR 2026)](https://proceedings.iclr.cc/paper_files/paper/2026/file/6082359ffba504842a41da0d6a3cffe2-Paper-Conference.pdf).
 
 ### Overall results on MTEB (cmn, v1) and MTEB (eng, v1).
-![overall](./imgs/overall.jpg)
+![Table 2. Overall Chinese and English MTEB results](./imgs/overall.jpg)
 
 ### Detailed model performance on MTEB (cmn, v1).
-![mteb_cmn](./imgs/mteb_cmn.jpg)
+![Table 3. Detailed Chinese MTEB results](./imgs/mteb_cmn.jpg)
 
 ### Detailed model performance on MTEB (eng, v1).
-![mteb_cmn](./imgs/mteb_eng.jpg)
+![Table 4. Detailed English MTEB results](./imgs/mteb_eng.jpg)
+
+### Detailed model performance on MTEB (eng, v2).
+![Table 12. Detailed MTEB (eng, v2) results](./imgs/mteb_eng_v2.jpg)
 
 
 ## :loudspeaker: Acknowledgements
@@ -88,15 +119,13 @@ Please check out their repository for more details!
 
 ## :link: Citation
 If you find this model useful, please consider giving a star and citation.
-```
-@misc{zhao2025kalmembeddingv2,
-      title={KaLM-Embedding-V2: Superior Training Techniques and Data Inspire A Versatile Embedding Model}, 
-      author={Xinping Zhao and Xinshuo Hu and Zifei Shan and Shouzheng Huang and Yao Zhou and Zetian Sun and Zhenyu Liu and Dongfang Li and Xinyuan Wei and Qian Chen and Youcheng Pan and Yang Xiang and Meishan Zhang and Haofen Wang and Jun Yu and Baotian Hu and Min Zhang},
-      year={2025},
-      eprint={2506.20923},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2506.20923}, 
+```bibtex
+@inproceedings{zhao2026kalmembeddingv2,
+      title={{KaLM-Embedding-V2}: Superior Training Techniques and Data Inspire A Versatile Embedding Model},
+      author={Xinping Zhao and Xinshuo Hu and Zifei Shan and Shouzheng Huang and Yao Zhou and Xin Zhang and Zetian Sun and Zhenyu Liu and Dongfang Li and Xinyuan Wei and Youcheng Pan and Yang Xiang and Meishan Zhang and Haofen Wang and Jun Yu and Baotian Hu and Min Zhang},
+      booktitle={International Conference on Learning Representations},
+      year={2026},
+      url={https://proceedings.iclr.cc/paper_files/paper/2026/hash/6082359ffba504842a41da0d6a3cffe2-Abstract-Conference.html}
 }
 
 @misc{hu2025kalmembedding,
