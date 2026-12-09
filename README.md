@@ -23,7 +23,7 @@ Training and evaluation code for the KaLM-Embedding family of multilingual text 
 
 | Release | Hugging Face checkpoints |
 | --- | --- |
-| KaLM-Embedding-Gemma3-12B-2511 | [Gemma3-12B (Tencent)](https://huggingface.co/tencent/KaLM-Embedding-Gemma3-12B-2511) |
+| KaLM-Embedding-Gemma3-12B-2511 | [Gemma3-12B](https://huggingface.co/tencent/KaLM-Embedding-Gemma3-12B-2511) |
 | KaLM-Embedding-V2.5 | [Mini Instruct](https://huggingface.co/KaLM-Embedding/KaLM-embedding-multilingual-mini-instruct-v2.5) |
 | KaLM-Embedding-V2 | [Mini Instruct](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v2) |
 | KaLM-Embedding-V1.5 | [Mini Instruct](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v1.5) · [GGUF](https://huggingface.co/HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v1.5-GGUF) |
@@ -52,7 +52,7 @@ Training and evaluation code for the KaLM-Embedding family of multilingual text 
 - **Two-stage training** adapts Qwen2-0.5B to multilingual text embedding through weakly supervised pretraining followed by supervised fine-tuning.
 - **Persona-based synthetic data** uses diverse personas to generate training examples beyond the collected datasets.
 - **Ranking consistency filtering** removes query–positive pairs whose labeled positive falls outside the top *k* during hard-negative mining.
-- **Semi-homogeneous batching** mixes same-task and randomly sampled examples. The paper studies this trade-off, but the final V1 model does not use it. [V1 paper](https://arxiv.org/abs/2501.01028)
+- **Semi-homogeneous batching** mixes same-task and randomly sampled examples. The paper studies this trade-off, but the final V1 model does not use it.
 
 ### KaLM-Embedding V2 and V2.5
 
@@ -60,7 +60,7 @@ Training and evaluation code for the KaLM-Embedding family of multilingual text 
 - **Focal-style reweighting** gives difficult examples more weight during training.
 - **Online hard-negative mixing** creates additional hard negatives by mixing existing ones in embedding space.
 - **Bidirectional attention and mean pooling** use context from both directions and combine token representations into one text embedding.
-- **Contrastive distillation** matches the student’s similarity distribution to soft scores from strong teacher models using KL divergence. [V2 paper](https://arxiv.org/abs/2506.20923)
+- **Contrastive distillation** matches the student’s similarity distribution to soft scores from strong teacher models using KL divergence.
 
 Both papers use **Matryoshka representation learning** to support shorter vector prefixes from the same model, trading off vector size and embedding quality. This repository also includes asynchronous multi-GPU MTEB evaluation.
 
@@ -95,7 +95,6 @@ bash ./scripts/eval_mteb.sh
 ```
 
 ## :mag: Results
-The screenshots below show Tables 2–4 and 12 of the [KaLM-Embedding-V2 paper (ICLR 2026)](https://proceedings.iclr.cc/paper_files/paper/2026/file/6082359ffba504842a41da0d6a3cffe2-Paper-Conference.pdf).
 
 ### Overall results on MTEB (cmn, v1) and MTEB (eng, v1).
 ![Table 2. Overall Chinese and English MTEB results](./imgs/overall.jpg)
