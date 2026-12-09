@@ -4,8 +4,8 @@ from typing import Dict, Union
 from sentence_transformers import SentenceTransformer
 from sentence_transformers.models import Transformer, WordEmbeddings
 
+from mteb.evaluation import evaluators
 from mteb.model_meta import ModelMeta
-from mteb.evaluation.evaluators import model_encode
 
 from tasks.zh import (
     TASK_LIST_ZH, TASK_LIST_CLUSTERING_ZH, TASK_LIST_STS_ZH, TASK_LIST_CLASSIFICATION_ZH, TASK_LIST_PAIR_CLASSIFICATION_ZH, TASK_LIST_RERANKING_ZH, TASK_LIST_RETRIEVAL_ZH,
@@ -26,6 +26,8 @@ from tasks.ru import (
 logging.basicConfig(level=logging.INFO)
 
 logger = logging.getLogger("utils")
+
+model_encode = getattr(evaluators, "model_encode", None)
 
 
 class DRESModel:

@@ -91,7 +91,16 @@ bash ./scripts/train.sh
 ### :bar_chart: Evaluation:
 We have provided a code for evaluating MTEB using multiple GPUs, which allocates each task from the task set to a single GPU in a queue-based manner, thereby enhancing evaluation efficiency.
 ```
-bash ./scripts/eval_mteb.sh
+bash ./scipts/eval_mteb.sh
+```
+
+For MTEB (eng, v2), use an evaluation environment with `mteb==1.38.9`. The launcher uses the registered benchmark and its official splits and subsets.
+
+```bash
+python -m pip install 'mteb==1.38.9'
+bash ./scipts/eval_mteb_eng_v2.sh \
+    --model_name_or_path ./path/to/checkpoint \
+    --output_dir ./results/mteb-eng-v2
 ```
 
 ## :mag: Results
