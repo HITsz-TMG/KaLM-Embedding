@@ -101,3 +101,5 @@ class RetrieverTrainingArguments(TrainingArguments):
     n_dims_per_step: Optional[int] = field(default=-1)
     use_focal: bool = field(default=False, metadata={"help": "Enable focal-style loss reweighting."})
     gamma: float = field(default=0.5, metadata={"help": "Focal reweighting exponent."})
+    use_kl: bool = field(default=False, metadata={"help": "Enable KL distillation from supplied teacher_scores."})
+    lambda_w: float = field(default=0.3, metadata={"help": "Contrastive loss weight when use_kl is enabled. The KL weight is 1 - lambda_w."})

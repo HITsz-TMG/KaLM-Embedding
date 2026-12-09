@@ -84,9 +84,14 @@ You can customize the `filter_topk` parameter to set the threshold of ranking co
 
 ### :fire: Training:
 ```
-bash ./scripts/train.sh
+bash ./scipts/train.sh
 ```
 
+**Contrastive distillation.** Set the student model, training data, and launch settings in `scipts/train.sh`, then run `bash ./scipts/train_distillation.sh`. It reuses the focal launcher with `--use_kl True --lambda_w 0.3 --temperature 0.05`. The loss is `lambda_w * CL + (1 - lambda_w) * KL`, with default weights of 0.3 for CL and 0.7 for KL.
+
+For full distillation, pass unscaled `teacher_scores` in a custom training batch for every query–passage pair, **including in-batch hard negatives**. If sampling or shuffling changes the candidate pool, scores may need to be computed online after assembling the batch. Use one row per local query and one column per in-batch passage, in the student's passage order (rank order when gathering across devices). Temperature is applied to both student and teacher scores.
+
+The launcher reads offline JSONL with one `teacher_scores` value for each `pos` then `neg` passage. Sampling keeps scores aligned. This option distills only the sampled group, while CL can still use in-batch negatives.
 
 ### :bar_chart: Evaluation:
 We have provided a code for evaluating MTEB using multiple GPUs, which allocates each task from the task set to a single GPU in a queue-based manner, thereby enhancing evaluation efficiency.

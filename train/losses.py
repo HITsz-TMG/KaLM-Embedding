@@ -22,6 +22,25 @@ class FocalLoss(nn.Module):
         return (weights * losses).mean()
 
 
+def contrastive_distillation_loss(
+    cl_loss: Tensor, scores: Tensor, target: Tensor, group_size: int,
+    teacher_probs: Optional[Tensor], lambda_w: float,
+) -> Tensor:
+    """Mix the existing contrastive loss with KL(teacher || student)."""
+    if teacher_probs is None:
+        return cl_loss
+
+    # KL compares only candidates with teacher scores, not expanded negatives.
+    num_candidates = teacher_probs.size(1)
+    if num_candidates == group_size and scores.size(1) > group_size:
+        indices = target[:, None] + torch.arange(group_size, device=scores.device)
+        scores = scores.gather(1, indices)
+    else:
+        scores = scores[:, :num_candidates]
+    kl_loss = F.kl_div(F.log_softmax(scores.float(), dim=-1), teacher_probs, reduction="batchmean")
+    return lambda_w * cl_loss + (1 - lambda_w) * kl_loss
+
+
 class CustomMatryoshkaLoss(nn.Module):
     def __init__(
         self,
@@ -50,7 +69,10 @@ class CustomMatryoshkaLoss(nn.Module):
         logger.info(f"use_inbatch_neg: {use_inbatch_neg}")
         logger.info(f"use_expaned_neg: {use_expaned_neg}")
 
-    def forward(self, q_reps: Tensor, p_reps: Tensor) -> Tensor:
+    def forward(
+        self, q_reps: Tensor, p_reps: Tensor,
+        teacher_probs: Optional[Tensor] = None, lambda_w: float = 0.3,
+    ) -> Tensor:
         dim_indices = range(len(self.matryoshka_dims))
         if self.n_dims_per_step > 0 and self.n_dims_per_step < len(dim_indices):
             dim_indices = random.sample(dim_indices, self.n_dims_per_step)
@@ -96,14 +118,14 @@ class CustomMatryoshkaLoss(nn.Module):
                         scores_q_reps.view(q_reps_shrinked.size(0), -1), 
                         scores_p_reps.view(q_reps_shrinked.size(0), -1)
                         ], dim=-1)
-
-                loss += weight * self.loss(scores, target)
             else:
                 scores = self.compute_similarity(q_reps_shrinked[:, None, :,], p_reps_shrinked.view(
                     q_reps_shrinked.size(0), group_size, -1)).squeeze(1) / self.temperature  # B G
                 scores = scores.view(q_reps_shrinked.size(0), -1)
                 target = torch.zeros(scores.size(0), device=scores.device, dtype=torch.long)
-                loss += weight * self.loss(scores, target)
+            loss += weight * contrastive_distillation_loss(
+                self.loss(scores, target), scores, target, group_size, teacher_probs, lambda_w,
+            )
         return loss
 
     def get_config_dict(self) -> Dict[str, Any]:

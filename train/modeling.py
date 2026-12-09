@@ -1,5 +1,6 @@
 import copy
 import logging
+import math
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Union
 
@@ -10,7 +11,7 @@ from torch import Tensor, nn
 from transformers import AutoModel
 from transformers.file_utils import ModelOutput
 
-from .losses import CustomMatryoshkaLoss, FocalLoss
+from .losses import CustomMatryoshkaLoss, FocalLoss, contrastive_distillation_loss
 
 logger = logging.getLogger(__name__)
 
@@ -47,8 +48,14 @@ class BiEncoderModel(nn.Module):
                  passage_instruction_for_retrieval: Optional[str] = None,
                  use_focal: bool = False,
                  gamma: float = 0.5,
+                 use_kl: bool = False,
+                 lambda_w: float = 0.3,
                  ):
         super().__init__()
+        if use_kl and not 0 <= lambda_w <= 1:
+            raise ValueError("--lambda_w must be between 0 and 1.")
+        self.use_kl = use_kl
+        self.lambda_w = lambda_w
         try:
             self.model = AutoModel.from_pretrained(
                 model_name, attn_implementation="flash_attention_2", trust_remote_code=True, use_cache=False)
@@ -146,7 +153,8 @@ class BiEncoderModel(nn.Module):
         return torch.matmul(q_reps, p_reps.transpose(-2, -1))
 
     def forward(self, query: Dict[str, Tensor] = None,
-                passage: Dict[str, Tensor] = None, teacher_score: Tensor = None):
+                passage: Dict[str, Tensor] = None, teacher_scores: Tensor = None):
+        """Accept unscaled teacher scores with equally sized, positive-first passage groups."""
         if self.use_matryoshka:
             origin_normlized = self.normlized
             self.normlized = False
@@ -158,13 +166,35 @@ class BiEncoderModel(nn.Module):
             p_reps = self.encode(passage)
 
         if self.training:
-            if self.negatives_cross_device and self.use_inbatch_neg:
+            batch_size, num_passages = q_reps.size(0), p_reps.size(0)
+            if self.use_kl and (not batch_size or not num_passages or num_passages % batch_size):
+                raise ValueError("--use_kl requires non-empty, equally sized passage groups for all queries.")
+            group_size = num_passages // batch_size
+            gather = self.negatives_cross_device and self.use_inbatch_neg
+            teacher_probs = None
+            if self.use_kl:
+                widths = {group_size}
+                if self.use_inbatch_neg:
+                    widths.add(num_passages * (self.world_size if gather else 1))
+                if (teacher_scores is None or teacher_scores.ndim != 2
+                        or teacher_scores.size(0) != batch_size or teacher_scores.size(1) not in widths):
+                    raise ValueError(f"--use_kl requires teacher_scores with {batch_size} rows and "
+                                     f"{sorted(widths)} candidate columns.")
+                temperature = self.matryoshka_loss.temperature if self.use_matryoshka else self.temperature
+                if not math.isfinite(temperature) or temperature <= 0:
+                    raise ValueError("--use_kl requires a finite, positive temperature.")
+                teacher_logits = teacher_scores.detach().to(device=q_reps.device, dtype=torch.float32) / temperature
+                if not torch.isfinite(teacher_logits).all():
+                    raise ValueError("teacher_scores must be finite after temperature scaling.")
+                teacher_probs = torch.nn.functional.softmax(teacher_logits, dim=-1)
+
+            if gather:
                 q_reps = self._dist_gather_tensor(q_reps)
                 p_reps = self._dist_gather_tensor(p_reps)
+                if teacher_probs is not None:
+                    teacher_probs = self._dist_gather_tensor(teacher_probs)
 
             if not self.use_matryoshka:
-                group_size = p_reps.size(0) // q_reps.size(0)
-
                 if self.use_inbatch_neg:
                     scores = self.compute_similarity(q_reps, p_reps) / self.temperature  # B B*G
                     scores = scores.view(q_reps.size(0), -1)
@@ -196,18 +226,18 @@ class BiEncoderModel(nn.Module):
                             scores_q_reps.view(q_reps.size(0), -1), 
                             scores_p_reps.view(q_reps.size(0), -1)], 
                             dim=-1)
-
-                    loss = self.compute_loss(scores, target)
                 else:
                     scores = self.compute_similarity(q_reps[:, None, :,], p_reps.view(
                         q_reps.size(0), group_size, -1)).squeeze(1) / self.temperature  # B G
 
                     scores = scores.view(q_reps.size(0), -1)
                     target = torch.zeros(scores.size(0), device=scores.device, dtype=torch.long)
-                    loss = self.compute_loss(scores, target)
+                loss = contrastive_distillation_loss(
+                    self.compute_loss(scores, target), scores, target, group_size, teacher_probs, self.lambda_w,
+                )
             else:
                 scores = self.compute_similarity(q_reps, p_reps)
-                loss = self.matryoshka_loss(q_reps, p_reps)
+                loss = self.matryoshka_loss(q_reps, p_reps, teacher_probs, self.lambda_w)
         else:
             scores = self.compute_similarity(q_reps, p_reps)
             loss = None

@@ -22,7 +22,8 @@ class TrainDatasetForEmbedding(Dataset):
     def __init__(
             self,
             args: DataArguments,
-            tokenizer: PreTrainedTokenizer
+            tokenizer: PreTrainedTokenizer,
+            use_kl: bool = False,
     ):
         args.task_column = "task_name" if args.task_column is None else args.task_column
 
@@ -52,31 +53,41 @@ class TrainDatasetForEmbedding(Dataset):
 
         self.tokenizer = tokenizer
         self.args = args
+        self.use_kl = use_kl
         self.total_len = len(self.dataset)
+        if use_kl and "teacher_scores" not in self.dataset.column_names:
+            raise ValueError("--use_kl requires a teacher_scores field in the training data.")
 
     def __len__(self):
         return self.total_len
 
-    def __getitem__(self, item) -> Tuple[str, List[str]]:
-        query = self.dataset[item]['query']
+    def __getitem__(self, item) -> Tuple[str, List[str]] | Tuple[str, List[str], List[float]]:
+        example = self.dataset[item]
+        query = example['query']
         if self.args.query_instruction_for_retrieval is not None:
             query = self.args.query_instruction_for_retrieval + query
 
-        passages = []
+        positives, negatives = example['pos'], example['neg']
+        assert isinstance(positives, list)
+        pos_index = random.randrange(len(positives))
 
-        assert isinstance(self.dataset[item]['pos'], list)
-        pos = random.choice(self.dataset[item]['pos'])
-        passages.append(pos)
-
-        if len(self.dataset[item]['neg']) < self.args.train_group_size - 1:
-            num = math.ceil((self.args.train_group_size - 1) / len(self.dataset[item]['neg']))
-            negs = random.sample(self.dataset[item]['neg'] * num, self.args.train_group_size - 1)
-        else:
-            negs = random.sample(self.dataset[item]['neg'], self.args.train_group_size - 1)
-        passages.extend(negs)
+        num_negatives = self.args.train_group_size - 1
+        neg_indices = range(len(negatives))
+        if len(negatives) < num_negatives:
+            if not negatives:
+                raise ValueError(f"Training example {item} has no negatives to sample.")
+            neg_indices = list(neg_indices) * math.ceil(num_negatives / len(neg_indices))
+        neg_indices = random.sample(neg_indices, num_negatives)
+        passages = [positives[pos_index]] + [negatives[i] for i in neg_indices]
 
         if self.args.passage_instruction_for_retrieval is not None:
             passages = [self.args.passage_instruction_for_retrieval+p for p in passages]
+        if self.use_kl:
+            scores = example.get('teacher_scores')
+            if not isinstance(scores, list) or len(scores) != len(positives) + len(negatives):
+                raise ValueError(f"Training example {item} needs one teacher_scores value per candidate, in pos then neg order.")
+            scores = [scores[pos_index]] + [scores[len(positives) + i] for i in neg_indices]
+            return query, passages, scores
         return query, passages
     
     def _get_task_indices(self) -> List[int]:
@@ -96,24 +107,6 @@ class EmbedCollator(DataCollatorWithPadding):
     """
     query_max_len: int = 32
     passage_max_len: int = 128
-
-    def padding_score(self, teacher_score):
-        group_size = None
-        for scores in teacher_score:
-            if scores is not None:
-                group_size = len(scores)
-                break
-        if group_size is None:
-            return None
-
-        padding_scores = [100.0] + [0.0] * (group_size - 1)
-        new_teacher_score = []
-        for scores in teacher_score:
-            if scores is None:
-                new_teacher_score.append(padding_scores)
-            else:
-                new_teacher_score.append(scores)
-        return new_teacher_score
 
     def __call__(self, features):
         query = [f[0] for f in features]
@@ -138,7 +131,13 @@ class EmbedCollator(DataCollatorWithPadding):
             max_length=self.passage_max_len,
             return_tensors="pt",
         )
-        return {"query": q_collated, "passage": d_collated}
+        batch = {"query": q_collated, "passage": d_collated}
+        if len(features[0]) == 3:
+            teacher_scores = torch.tensor([f[2] for f in features], dtype=torch.float32)
+            if not torch.isfinite(teacher_scores).all():
+                raise ValueError("teacher_scores must contain finite scores.")
+            batch["teacher_scores"] = teacher_scores
+        return batch
 
 
 class DistributedInTaskSampler(torch.utils.data.distributed.DistributedSampler):

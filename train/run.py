@@ -88,6 +88,8 @@ def main():
                            passage_instruction_for_retrieval=data_args.passage_instruction_for_retrieval,
                            use_focal=training_args.use_focal,
                            gamma=training_args.gamma,
+                           use_kl=training_args.use_kl,
+                           lambda_w=training_args.lambda_w,
                            )
 
     if training_args.fix_position_embedding:
@@ -96,7 +98,7 @@ def main():
                 logging.info(f"Freeze the parameters for {k}")
                 v.requires_grad = False
 
-    train_dataset = TrainDatasetForEmbedding(args=data_args, tokenizer=tokenizer)
+    train_dataset = TrainDatasetForEmbedding(args=data_args, tokenizer=tokenizer, use_kl=training_args.use_kl)
 
     trainer = BiTrainer(
         model=model,
