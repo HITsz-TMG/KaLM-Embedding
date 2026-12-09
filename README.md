@@ -91,6 +91,8 @@ bash ./scipts/train.sh
 
 For full distillation, pass unscaled `teacher_scores` in a custom training batch for every query–passage pair, **including in-batch hard negatives**. If sampling or shuffling changes the candidate pool, scores may need to be computed online after assembling the batch. Use one row per local query and one column per in-batch passage, in the student's passage order (rank order when gathering across devices). Temperature is applied to both student and teacher scores.
 
+You can also use a strong teacher model to compute query and passage embeddings online, then use their pairwise similarities as `teacher_scores`.
+
 The launcher reads offline JSONL with one `teacher_scores` value for each `pos` then `neg` passage. Sampling keeps scores aligned. This option distills only the sampled group, while CL can still use in-batch negatives.
 
 ### :bar_chart: Evaluation:
@@ -131,7 +133,7 @@ Please check out their repository for more details!
 
 
 ## :link: Citation
-If you find this model useful, please consider giving a star and citation.
+If you find our models or datasets useful, please consider starring this repository and citing our work.
 ```bibtex
 @inproceedings{zhao2026kalmembeddingv2,
       title={{KaLM-Embedding-V2}: Superior Training Techniques and Data Inspire A Versatile Embedding Model},
